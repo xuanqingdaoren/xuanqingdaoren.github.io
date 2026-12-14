@@ -1,7 +1,7 @@
 {
-  "name": "BY Blog",
-  "short_name": "BY Blog",
-  "description": "A personal blog by engineer",
+  "name": "xqdaoren's Blog",
+  "short_name": "xqdaoren",
+  "description": "记录 Python、算法与日常折腾。",
   "icons": [{
     "src": "icons/pwa_icon_128.png",
     "sizes": "128x128",
