@@ -6,8 +6,8 @@
  * Register service worker.
  * ========================================================== */
 
-const PRECACHE = 'precache-v1';
-const RUNTIME = 'runtime';
+const PRECACHE = 'precache-v2';
+const RUNTIME = 'runtime-v2';
 const HOSTNAME_WHITELIST = [
   self.location.hostname,
   "huangxuan.me",
@@ -95,7 +95,11 @@ self.addEventListener('install', e => {
  */
 self.addEventListener('activate',  event => {
   console.log('service worker activated.')
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(key => key !== PRECACHE && key !== RUNTIME).map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
 });
 
 
@@ -128,14 +132,12 @@ self.addEventListener('fetch', event => {
     const fetched = fetch(fixedUrl, {cache: "no-store"});
     const fetchedCopy = fetched.then(resp => resp.clone());
 
-    // Call respondWith() with whatever we get first.
-    // If the fetch fails (e.g disconnected), wait for the cache.
-    // If there’s nothing in cache, wait for the fetch. 
-    // If neither yields a response, return offline pages.
+    // 优先使用网络内容，避免文章更新后仍展示旧缓存；断网时再回退到缓存或离线页。
     event.respondWith(
-      Promise.race([fetched.catch(_ => cached), cached])
-        .then(resp => resp || fetched)
-        .catch(_ => caches.match('offline.html'))
+      fetched.catch(() =>
+        cached
+          .then(hit => hit || caches.match('offline.html'))
+      )
     );
 
     // Update the cache with the version we fetched (only for ok status)
